@@ -16,6 +16,11 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="preconnect" href="https://drive.google.com">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link id="fuentes" href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilos.css">
 </head>
@@ -25,7 +30,7 @@
 <header id="header">
   <nav class="contenedor nav">
     <a href="index.html" class="logo" aria-label="Inicio"><b><span data-t="marca">CAAP</span><sup>®</sup></b><span data-t="submarca">ARQUITECTURA</span></a>
-    <div class="menu" id="menu"><a href="proyectos.html" aria-current="page">Proyectos</a><a href="servicios.html">Servicios</a><a href="nosotros.html">Nosotros</a><a href="preguntas.html">Preguntas frecuentes</a><a href="contacto.html" class="btn">Contáctanos</a></div>
+    <div class="menu" id="menu" data-lenis-prevent><a href="proyectos.html" aria-current="page">Proyectos</a><a href="servicios.html">Servicios</a><a href="nosotros.html">Nosotros</a><a href="preguntas.html">Preguntas frecuentes</a><a href="contacto.html" class="btn">Contáctanos</a></div>
     <button class="hamb" id="hamb" aria-label="Abrir menú"><i></i><i></i><i></i></button>
   </nav>
 </header>
@@ -75,7 +80,7 @@
 <button class="cotizar" data-cotizar>COTIZAR</button>
 <a class="wsp" data-wsp target="_blank" rel="noopener" aria-label="WhatsApp"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1s-.5-.1-.7.1-.8 1-.9 1.2-.3.2-.6.1a8 8 0 0 1-2.4-1.5 9 9 0 0 1-1.6-2c-.2-.3 0-.5.1-.6l.4-.5.3-.5v-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6a1.1 1.1 0 0 0-.8.4 3.4 3.4 0 0 0-1 2.5 5.9 5.9 0 0 0 1.2 3.1 13.4 13.4 0 0 0 5.2 4.6c1.9.8 2.7.9 3.6.7a3.1 3.1 0 0 0 2-1.4 2.5 2.5 0 0 0 .2-1.4c-.1-.2-.3-.3-.6-.4zM12 21.8a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 1 1 12 21.8zm8.4-18.2A11.8 11.8 0 0 0 1.8 17.8L.1 24l6.3-1.7a11.8 11.8 0 0 0 5.6 1.4A11.8 11.8 0 0 0 20.4 3.6z"/></svg></a>
 
-<div class="lado" id="lado"><div class="fondo" data-cerrar-lado></div><div class="hoja" role="dialog" aria-label="Cotizar proyecto">
+<div class="lado" id="lado"><div class="fondo" data-cerrar-lado></div><div class="hoja" role="dialog" aria-label="Cotizar proyecto" data-lenis-prevent>
   <button class="cerrar" data-cerrar-lado aria-label="Cerrar">×</button>
   <h3>Cotiza tu proyecto</h3><p>Déjanos tus datos y te escribimos por WhatsApp.</p>
   <form class="formu" data-form>
@@ -97,7 +102,7 @@
   <button type="button" class="btn gris" id="loginCancel">Cancelar</button>
 </form></div>
 
-<aside id="adm" aria-label="Panel de administrador">
+<aside id="adm" aria-label="Panel de administrador" data-lenis-prevent>
   <div class="top"><b>Editar web</b><span><button id="verWeb">Ver web</button> <button id="salir">Salir</button></span></div>
   <div class="demo" id="demoAviso" hidden>Modo demo: los cambios se ven, pero no se guardan hasta conectar Apps Script (API_URL en app.js).</div>
   <div class="tabs" id="tabs"></div>
@@ -105,8 +110,9 @@
   <div class="pie-adm"><button class="guardar" id="guardar" disabled>Guardar cambios</button><span class="estado" id="estado">Sin cambios</span></div>
 </aside>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
+<script src="app.js" defer></script>
 </body>
 </html>

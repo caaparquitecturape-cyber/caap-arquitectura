@@ -2,7 +2,7 @@
    CAAP arquitectura — lógica de la web (todas las páginas)
    1) Pega aquí la URL de tu Apps Script (termina en /exec)
    ========================================================= */
-const API_URL = "https://script.google.com/macros/s/AKfycbzu7F8wj6IrWsVSOBuSeJf-SnDlDeAgw64slPtwbZk9fOSpUcrTJLJE6ghAoSj9GkNJ/exec";
+const API_URL = "";
 
 /* Contenido inicial (se usa hasta que guardes desde el panel) */
 const DEF = {
@@ -97,17 +97,39 @@ function normalizar() {
   D.config.foto_nosotros = fotos(D.config.foto_nosotros);
   D.proyectos.forEach(p => { p.imagenes = fotos(p.imagenes); p.mostrar = p.mostrar !== false && p.mostrar !== "NO"; });
 }
+const CACHE = "caap_datos_v1";
+const leerCacheTxt = () => { try { return localStorage.getItem(CACHE); } catch (e) { return null; } };
+const guardarCache = d => { try { localStorage.setItem(CACHE, JSON.stringify(d)); } catch (e) {} };
+async function traer() {
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 9000);
+    const d = await (await fetch(API_URL + "?t=" + Date.now(), { signal: ctl.signal })).json();
+    if (d && d.config && Object.keys(d.config).length) return { config: d.config, servicios: d.servicios || [], faq: d.faq || [], proyectos: d.proyectos || [] };
+  } catch (e) { console.warn("No se pudo leer Apps Script.", e); }
+  return null;
+}
+/* Carga rápida: muestra al instante la última versión guardada en este navegador
+   y en segundo plano pregunta a Apps Script si hay cambios. */
+let desdeCache = false;
 async function cargar() {
+  desdeCache = false;
   if (API_URL) {
-    try {
-      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 9000);
-      const d = await (await fetch(API_URL + "?t=" + Date.now(), { signal: ctl.signal })).json();
-      if (d && d.config && Object.keys(d.config).length) D = { config: d.config, servicios: d.servicios || [], faq: d.faq || [], proyectos: d.proyectos || [] };
-    } catch (e) { console.warn("No se pudo leer Apps Script; se usa el contenido inicial.", e); }
+    const t = leerCacheTxt();
+    if (t) { try { D = JSON.parse(t); desdeCache = true; } catch (e) {} }
+    if (!desdeCache) { const d = await traer(); if (d) { D = d; guardarCache(d); } }
   }
   const b = token && ss.get("caap_borrador");
   if (b) { try { D = JSON.parse(b); sucio = true; } catch (e) {} }
   normalizar();
+}
+async function actualizarEnSegundoPlano() {
+  if (!API_URL || !desdeCache) return;
+  const d = await traer(); if (!d) return;
+  const nuevo = JSON.stringify(d);
+  if (nuevo === leerCacheTxt()) return;          // sin cambios
+  guardarCache(d);
+  if (document.body.classList.contains("adm") || sucio) return;
+  fundido(document.querySelector("main"), () => { D = d; normalizar(); pintar(); animar(false); });
 }
 const visibles = () => D.proyectos.map((p, i) => ({ p, i })).filter(o => o.p.mostrar);
 function slugs() { const usados = {}; return D.proyectos.map(p => { let s = slug(p.titulo); if (usados[s]) s += "-" + (++usados[s]); else usados[s] = 1; return s; }); }
@@ -145,7 +167,7 @@ function textos() {
   $("anio").textContent = new Date().getFullYear();
 }
 const filaServ = (s, i) => `<div class="fila animup"><span class="num">${String(i + 1).padStart(2, "0")}</span><h3>${esc(s.titulo)}</h3><p>${esc(s.descripcion)}</p></div>`;
-const tarjeta = ({ p, i }, S) => `<a href="proyecto.html#${S[i]}"><div class="img">${img(p.imagenes[0], 1000, `alt="${esc(p.titulo)}" loading="lazy" data-px`)}</div><h3>${esc(p.titulo)}</h3><small>${esc(p.ubicacion)}</small></a>`;
+const tarjeta = ({ p, i }, S) => `<a href="proyecto.html#${S[i]}"><div class="img">${img(p.imagenes[0], 900, `alt="${esc(p.titulo)}" loading="lazy" decoding="async" data-px`)}</div><h3>${esc(p.titulo)}</h3><small>${esc(p.ubicacion)}</small></a>`;
 
 /* ---------- pintar (cada página) ---------- */
 let slideAct = 0;
@@ -153,7 +175,7 @@ const P = {
   inicio() {
     const f = D.config.fotos_portada.length ? D.config.fotos_portada : [{ u: "" }];
     if (slideAct >= f.length) slideAct = 0;
-    $("slides").innerHTML = f.map((x, i) => img(x, 2000, `class="slide${i === slideAct ? " on" : ""}" alt="${esc(D.config.portada_titulo)}"`)).join("");
+    $("slides").innerHTML = f.map((x, i) => img(x, 1920, `class="slide${i === slideAct ? " on" : ""}" alt="${esc(D.config.portada_titulo)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}`)).join("");
     $("puntos").innerHTML = f.length > 1 ? f.map((_, i) => `<button class="${i === slideAct ? "on" : ""}" data-i="${i}" aria-label="Imagen ${i + 1}"></button>`).join("") : "";
     const S = slugs();
     $("dest").innerHTML = visibles().slice(0, 3).map(o => tarjeta(o, S)).join("") || `<div class="vacio">Pronto agregaremos proyectos.</div>`;
@@ -166,7 +188,7 @@ const P = {
     $("filtros").innerHTML = cats.length > 2 ? cats.map(c => `<button class="${c === filtro ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("") : "";
     const L = vis.filter(o => filtro === "Todos" || o.p.categoria === filtro);
     $("lista").innerHTML = L.map(({ p, i }) => `<article class="proy">
-      <a class="proy-img" href="proyecto.html#${S[i]}" aria-label="${esc(p.titulo)}">${p.categoria ? `<span class="tag">${esc(p.categoria)}</span>` : ""}${img(p.imagenes[0], 1600, `alt="${esc(p.titulo)} – ${esc(p.ubicacion)}" loading="lazy" data-px`)}</a>
+      <a class="proy-img" href="proyecto.html#${S[i]}" aria-label="${esc(p.titulo)}">${p.categoria ? `<span class="tag">${esc(p.categoria)}</span>` : ""}${img(p.imagenes[0], 1200, `alt="${esc(p.titulo)} – ${esc(p.ubicacion)}" loading="lazy" decoding="async" data-px`)}</a>
       <div class="proy-info"><h3>${esc(p.titulo)}</h3><div class="lugar">${esc(p.ubicacion)}</div>
         <div class="det">${esc(p.detalle)}${p.area ? `<br>Área: ${esc(p.area)}` : ""}</div>
         <a class="btn gris" href="proyecto.html#${S[i]}">Ver proyecto</a></div></article>`).join("") || `<div class="vacio">Pronto agregaremos proyectos.</div>`;
@@ -177,11 +199,11 @@ const P = {
     if (k < 0) { $("bTit").textContent = "Proyecto no encontrado"; return; }
     const p = D.proyectos[k]; act = p;
     document.title = `${p.titulo} | ${D.config.marca} arquitectura`;
-    const b = p.imagenes[0] || {}; $("bImg").src = urlImg(b.u, 2200); $("bImg").style.objectPosition = b.f || "50% 50%"; $("bImg").alt = p.titulo;
+    const b = p.imagenes[0] || {}; $("bImg").src = urlImg(b.u, 1920); $("bImg").style.objectPosition = b.f || "50% 50%"; $("bImg").alt = p.titulo;
     const s = (id, v) => $(id).textContent = v || "—";
     s("bCat", p.categoria); s("bTit", p.titulo); s("bUbi", p.ubicacion); s("fArea", p.area); s("fAnio", p.anio); s("fEst", p.estado); s("fTipo", p.categoria);
     $("fDesc").textContent = p.descripcion || p.detalle || "";
-    $("galeria").innerHTML = p.imagenes.map((x, i) => `<button class="g" data-v="${i}" aria-label="Ampliar foto ${i + 1}">${img(x, 1800, `alt="${esc(p.titulo)} – foto ${i + 1}" loading="lazy" data-px`)}</button>`).join("");
+    $("galeria").innerHTML = p.imagenes.map((x, i) => `<button class="g" data-v="${i}" aria-label="Ampliar foto ${i + 1}">${img(x, 1400, `alt="${esc(p.titulo)} – foto ${i + 1}" loading="lazy" decoding="async" data-px`)}</button>`).join("");
     const pos = vis.findIndex(o => o.i === k), otros = [1, 2].map(n => vis[(pos + n + vis.length) % vis.length]).filter(o => o && o.i !== k);
     $("otros").innerHTML = [...new Map(otros.map(o => [o.i, o])).values()].map(o => tarjeta(o, S)).join("");
   },
@@ -197,63 +219,96 @@ const P = {
 let act = null;
 function pintar() { diseno(); textos(); (P[PAG] || (() => {}))(); }
 
-/* ---------- animaciones (GSAP + ScrollTrigger, como la web de referencia) ---------- */
-let ctx = null;
+/* ---------- animaciones suaves (GSAP + ScrollTrigger + scroll con inercia) ---------- */
+let ctx = null, lenis = null;
 const hayGsap = () => window.gsap && window.ScrollTrigger && !reduce;
+const SUAVE = "power2.out", SUAVE_IO = "power2.inOut";
+function scrollSuave(on) {
+  if (!window.Lenis || reduce || !hayGsap()) return;
+  if (on && !lenis) {
+    lenis = new Lenis({ duration: 1.25, easing: t => 1 - Math.pow(1 - t, 3), smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(t => lenis && lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  } else if (!on && lenis) { lenis.destroy(); lenis = null; }
+}
+const pausarScroll = p => { if (lenis) p ? lenis.stop() : lenis.start(); };
+const subir = (y = 0) => lenis ? lenis.scrollTo(y, { immediate: true }) : scrollTo(0, y);
+
 function animar(entrada) {
   if (ctx) { ctx.revert(); ctx = null; }
   if (!hayGsap() || document.body.classList.contains("adm")) return;
   const G = gsap; G.registerPlugin(ScrollTrigger);
-  const vh = innerHeight;
+  const una = el => ({ trigger: el, start: "top 90%", once: true });   // se anima una sola vez, no desaparece al subir
   ctx = G.context(() => {
-    if (entrada) G.from("[data-entra]", { opacity: 0, y: 60, duration: 1.2, ease: "power3.out", stagger: .12, delay: .55 });
-    G.utils.toArray(".animup").forEach(el => G.from(el, { opacity: 0, y: vh * .1, duration: 1.1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 94%", toggleActions: "play none none reverse" } }));
+    if (entrada) G.from("[data-entra]", { opacity: 0, y: 28, duration: 1.6, ease: SUAVE, stagger: .14, delay: .45 });
+    G.utils.toArray(".animup").forEach(el => G.from(el, { opacity: 0, y: 36, duration: 1.5, ease: SUAVE, scrollTrigger: una(el) }));
     G.utils.toArray(".proy").forEach(el => {
-      const tl = G.timeline({ scrollTrigger: { trigger: el, start: "top 85%", toggleActions: "play none none reverse" } });
-      tl.from(el.querySelector(".proy-img"), { clipPath: "inset(0% 0% 100% 0%)", duration: 1.3, ease: "power4.inOut" })
-        .from(el.querySelectorAll(".proy-info > *"), { opacity: 0, y: 40, stagger: .08, duration: .9, ease: "power3.out" }, "-=.7");
+      const tl = G.timeline({ scrollTrigger: una(el) });
+      tl.from(el, { opacity: 0, y: 40, duration: 1.4, ease: SUAVE })
+        .from(el.querySelector(".proy-img"), { clipPath: "inset(0% 0% 18% 0%)", duration: 1.8, ease: SUAVE_IO }, 0)
+        .from(el.querySelectorAll(".proy-info > *"), { opacity: 0, y: 18, stagger: .1, duration: 1.2, ease: SUAVE }, .35);
     });
-    G.utils.toArray(".dest > a").forEach((el, i) => G.from(el, { opacity: 0, y: vh * .12, duration: 1.2, delay: (i % 3) * .12, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 95%", toggleActions: "play none none reverse" } }));
-    G.utils.toArray("[data-px]").forEach(im => { if (!im.closest(".hero")) G.fromTo(im, { yPercent: -7 }, { yPercent: 7, ease: "none", scrollTrigger: { trigger: im.parentElement, start: "top bottom", end: "bottom top", scrub: true } }); });
-    G.utils.toArray(".revela").forEach(el => G.from(el, { clipPath: "inset(100% 0% 0% 0%)", duration: 1.6, ease: "power4.inOut", delay: entrada ? .2 : 0 }));
-    G.utils.toArray("[data-frase]").forEach(el => G.fromTo(el.querySelectorAll(".w"), { opacity: .12 }, { opacity: 1, stagger: .05, ease: "none", scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 45%", scrub: 1 } }));
-    G.utils.toArray(".galeria .g").forEach(el => G.from(el, { opacity: 0, y: vh * .1, duration: 1.2, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 94%" } }));
-    if ($("hero")) G.to("#hero .hero-txt", { yPercent: -35, opacity: 0, ease: "none", scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: 1 } });
+    G.utils.toArray(".dest > a").forEach((el, i) => G.from(el, { opacity: 0, y: 40, duration: 1.6, delay: (i % 3) * .15, ease: SUAVE, scrollTrigger: una(el) }));
+    G.utils.toArray("[data-px]").forEach(im => { if (!im.closest(".hero")) G.fromTo(im, { yPercent: -6 }, { yPercent: 6, ease: "none", scrollTrigger: { trigger: im.parentElement, start: "top bottom", end: "bottom top", scrub: 1.5 } }); });
+    G.utils.toArray(".revela").forEach(el => G.from(el, { clipPath: "inset(12% 0% 12% 0%)", opacity: 0, duration: 2, ease: SUAVE_IO, delay: entrada ? .4 : 0 }));
+    G.utils.toArray("[data-frase]").forEach(el => G.fromTo(el.querySelectorAll(".w"), { opacity: .15 }, { opacity: 1, stagger: .05, ease: "none", scrollTrigger: { trigger: el, start: "top 85%", end: "bottom 50%", scrub: 1.5 } }));
+    G.utils.toArray(".galeria .g").forEach(el => G.from(el, { opacity: 0, y: 40, duration: 1.6, ease: SUAVE, scrollTrigger: una(el) }));
+    if ($("hero")) G.to("#hero .hero-txt", { yPercent: -20, opacity: .2, ease: "none", scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: 1.5 } });
     if ($("banner")) {
-      G.fromTo("#bImg", { scale: 1.2 }, { scale: 1, ease: "none", scrollTrigger: { trigger: "#banner", start: "top top", end: "bottom top", scrub: 1 } });
-      G.to("#banner .txt", { yPercent: -60, opacity: 0, ease: "none", scrollTrigger: { trigger: "#banner", start: "top top", end: "70% top", scrub: 1 } });
+      G.fromTo("#bImg", { scale: 1.12 }, { scale: 1, ease: "none", scrollTrigger: { trigger: "#banner", start: "top top", end: "bottom top", scrub: 1.5 } });
+      G.to("#banner .txt", { yPercent: -30, opacity: 0, ease: "none", scrollTrigger: { trigger: "#banner", start: "top top", end: "80% top", scrub: 1.5 } });
     }
     G.utils.toArray(".cuenta").forEach(el => {
       const m = el.textContent.match(/^(\D*)(\d+)(.*)$/); if (!m) return;
       const o = { v: 0 };
-      G.to(o, { v: +m[2], duration: 2.2, ease: "power2.out", scrollTrigger: { trigger: el, start: "top 92%" }, onUpdate: () => el.textContent = m[1] + Math.round(o.v) + m[3] });
+      G.to(o, { v: +m[2], duration: 2.6, ease: "power1.out", scrollTrigger: una(el), onUpdate: () => el.textContent = m[1] + Math.round(o.v) + m[3] });
     });
   });
   addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
 }
+/* cambia el contenido de un bloque con un fundido (sin saltos) */
+function fundido(el, cambiar) {
+  if (!hayGsap() || !el) { cambiar(); return; }
+  gsap.to(el, { opacity: 0, duration: .45, ease: "power1.inOut", onComplete: () => { cambiar(); gsap.to(el, { opacity: 1, duration: .8, ease: "power1.inOut" }); } });
+}
 
-/* ---------- cortina entre páginas ---------- */
-function abrirTelon(cb) {
+/* ---------- transición entre páginas: fundido suave ---------- */
+function descubrir(cb) {
   const t = $("telon");
   if (!hayGsap()) { t.style.visibility = "hidden"; cb && cb(); return; }
-  gsap.to(t, { yPercent: -100, duration: 1, ease: "power4.inOut", onComplete: () => { t.style.visibility = "hidden"; } });
-  setTimeout(() => cb && cb(), 450);
+  gsap.to(t, { opacity: 0, duration: 1, ease: "power2.inOut", onComplete: () => { t.style.visibility = "hidden"; } });
+  setTimeout(() => cb && cb(), 300);
+}
+function cubrir(cb) {
+  const t = $("telon"); t.style.visibility = "visible";
+  if (!hayGsap()) return cb();
+  pausarScroll(true);
+  gsap.fromTo(t, { opacity: 0 }, { opacity: 1, duration: .6, ease: "power2.inOut", onComplete: cb });
 }
 document.addEventListener("click", e => {
   const a = e.target.closest("a[href]");
   if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank") return;
   const href = a.getAttribute("href"); if (!/^[\w-]+\.html(#.*)?$/.test(href)) return;
   const u = new URL(a.href, location.href);
-  if (u.pathname === location.pathname) return;            // misma página (otro proyecto): sin cortina
   e.preventDefault();
   cerrarMenu();
-  const t = $("telon"); t.style.visibility = "visible";
-  if (hayGsap()) gsap.fromTo(t, { yPercent: 100 }, { yPercent: 0, duration: .65, ease: "power4.inOut", onComplete: () => location.href = a.href });
-  else location.href = a.href;
+  if (u.pathname === location.pathname) {                 // otro proyecto en la misma página
+    if (u.hash === location.hash) return;
+    cubrir(() => { history.pushState(null, "", u.hash); cambioProyecto(); });
+    return;
+  }
+  cubrir(() => location.href = a.href);
 });
-addEventListener("pageshow", e => { if (e.persisted) { const t = $("telon"); if (window.gsap) gsap.set(t, { yPercent: -100 }); t.style.visibility = "hidden"; } });
+addEventListener("pageshow", e => { if (e.persisted) { const t = $("telon"); if (window.gsap) gsap.set(t, { opacity: 0 }); t.style.visibility = "hidden"; pausarScroll(false); } });
 
 /* ---------- cabecera, menú, portada, visor, formularios ---------- */
+let hashActual = location.hash;
+function cambioProyecto() {
+  if (PAG !== "proyecto" || location.hash === "#admin" || location.hash === hashActual) { descubrir(); return; }
+  hashActual = location.hash;
+  P.proyecto(); subir(0); pausarScroll(false); animar(true); descubrir();
+}
 let ultY = 0;
 addEventListener("scroll", () => {
   const y = scrollY, h = $("header");
@@ -261,12 +316,12 @@ addEventListener("scroll", () => {
   h.classList.toggle("oculta", y > ultY && y > 400 && !$("menu").classList.contains("on"));
   ultY = y;
 }, { passive: true });
-function cerrarMenu() { $("menu").classList.remove("on"); $("hamb").classList.remove("x"); document.body.style.overflow = ""; }
+function cerrarMenu() { $("menu").classList.remove("on"); $("hamb").classList.remove("x"); document.body.style.overflow = ""; pausarScroll(false); }
 $("hamb").onclick = () => {
   const on = !$("menu").classList.contains("on");
   if (!on) return cerrarMenu();
-  $("menu").classList.add("on"); $("hamb").classList.add("x"); document.body.style.overflow = "hidden";
-  if (hayGsap()) gsap.from("#menu a", { y: 50, opacity: 0, stagger: .06, duration: .7, delay: .25, ease: "power3.out" });
+  $("menu").classList.add("on"); $("hamb").classList.add("x"); document.body.style.overflow = "hidden"; pausarScroll(true);
+  if (hayGsap()) gsap.from("#menu a", { y: 24, opacity: 0, stagger: .08, duration: 1, delay: .3, ease: SUAVE });
 };
 
 function irSlide(n) {
@@ -282,24 +337,28 @@ if ($("slides")) {
 }
 if ($("filtros")) $("filtros").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  filtro = b.dataset.c; P.proyectos(); animar(false);
+  filtro = b.dataset.c;
+  $$("#filtros button").forEach(x => x.classList.toggle("on", x === b));
+  fundido($("lista"), () => { P.proyectos(); animar(false); window.ScrollTrigger && ScrollTrigger.refresh(); });
 };
 if (PAG === "proyecto") {
-  addEventListener("hashchange", () => { if (location.hash === "#admin") return; P.proyecto(); scrollTo(0, 0); animar(true); });
+  addEventListener("popstate", cambioProyecto);
+  addEventListener("hashchange", () => { if (location.hash !== "#admin") cambioProyecto(); });
   let vi = 0;
-  const ver = () => { const x = act.imagenes[vi] || {}; $("vImg").src = urlImg(x.u, 2400); $("vImg").alt = act.titulo; $("vN").textContent = `${vi + 1} / ${act.imagenes.length}`; $("vA").hidden = $("vS").hidden = act.imagenes.length < 2; };
+  const ver = () => { const x = act.imagenes[vi] || {}; if (hayGsap()) gsap.fromTo("#vImg", { opacity: 0, scale: .98 }, { opacity: 1, scale: 1, duration: .7, ease: SUAVE }); $("vImg").src = urlImg(x.u, 2000); $("vImg").alt = act.titulo; $("vN").textContent = `${vi + 1} / ${act.imagenes.length}`; $("vA").hidden = $("vS").hidden = act.imagenes.length < 2; };
   const mov = d => { vi = (vi + d + act.imagenes.length) % act.imagenes.length; ver(); };
-  $("galeria").onclick = e => { const g = e.target.closest("[data-v]"); if (!g) return; vi = +g.dataset.v; ver(); $("visor").classList.add("on"); };
-  $("vC").onclick = () => $("visor").classList.remove("on");
+  $("galeria").onclick = e => { const g = e.target.closest("[data-v]"); if (!g) return; vi = +g.dataset.v; ver(); $("visor").classList.add("on"); pausarScroll(true); };
+  const cerrarVisor = () => { $("visor").classList.remove("on"); pausarScroll(false); };
+  $("vC").onclick = cerrarVisor;
   $("vA").onclick = () => mov(-1); $("vS").onclick = () => mov(1);
-  $("visor").onclick = e => { if (e.target.id === "visor") $("visor").classList.remove("on"); };
-  document.addEventListener("keydown", e => { if (!$("visor").classList.contains("on")) return; if (e.key === "Escape") $("visor").classList.remove("on"); if (e.key === "ArrowRight") mov(1); if (e.key === "ArrowLeft") mov(-1); });
+  $("visor").onclick = e => { if (e.target.id === "visor") cerrarVisor(); };
+  document.addEventListener("keydown", e => { if (!$("visor").classList.contains("on")) return; if (e.key === "Escape") cerrarVisor(); if (e.key === "ArrowRight") mov(1); if (e.key === "ArrowLeft") mov(-1); });
 }
 
 const lado = $("lado");
 document.addEventListener("click", e => {
-  if (e.target.closest("[data-cotizar]")) { lado.classList.add("on"); document.body.style.overflow = "hidden"; }
-  if (e.target.closest("[data-cerrar-lado]")) { lado.classList.remove("on"); document.body.style.overflow = ""; }
+  if (e.target.closest("[data-cotizar]")) { lado.classList.add("on"); document.body.style.overflow = "hidden"; pausarScroll(true); }
+  if (e.target.closest("[data-cerrar-lado]")) { lado.classList.remove("on"); document.body.style.overflow = ""; pausarScroll(false); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { lado.classList.remove("on"); document.body.style.overflow = ""; cerrarMenu(); } });
 $$("[data-form]").forEach(f => f.onsubmit = e => {
@@ -343,6 +402,7 @@ addEventListener("hashchange", () => { if (location.hash === "#admin") pedirAcce
 function abrirPanel() {
   document.body.classList.add("adm"); ss.set("caap_adm", "1");
   if (ctx) { ctx.revert(); ctx = null; }
+  scrollSuave(false);
   $("demoAviso").hidden = !!API_URL;
   pintar(); pintarTabs(); pintarCuerpo(); marcar(sucio);
 }
@@ -353,7 +413,7 @@ $("salir").onclick = async () => {
   document.body.classList.remove("adm", "ver"); ss.del("caap_adm"); ss.del("caap_borrador");
   token = ""; ss.del("caap_token");
   if (sucio) { sucio = false; D = copia(DEF); await cargar(); }
-  pintar(); animar(false);
+  pintar(); scrollSuave(true); animar(false);
 };
 $("verWeb").onclick = () => { document.body.classList.toggle("ver"); $("verWeb").textContent = document.body.classList.contains("ver") ? "Editar" : "Ver web"; };
 function marcar(v) {
@@ -535,7 +595,7 @@ $("guardar").onclick = async () => {
     const r = await api({ accion: "guardar", token, datos });
     if (r.sesion === false) { $("guardar").disabled = false; return sesionVencida(); }
     if (!r.ok) throw new Error(r.error);
-    marcar(false); $("estado").textContent = "Guardado ✓ " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+    guardarCache(datos); marcar(false); $("estado").textContent = "Guardado ✓ " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
   } catch (err) { $("guardar").disabled = false; $("estado").textContent = "Error al guardar: " + (err.message || "sin conexión"); }
 };
 async function cambiarClave() {
@@ -555,7 +615,8 @@ async function cambiarClave() {
   pintar();
   const conPanel = token && ss.get("caap_adm");
   if (conPanel) abrirPanel();
-  if (!conPanel) animar(true);
-  abrirTelon(() => { if (location.hash === "#admin") pedirAcceso(); });
+  if (!conPanel) { scrollSuave(true); animar(true); }
+  descubrir(() => { if (location.hash === "#admin") pedirAcceso(); });
+  setTimeout(actualizarEnSegundoPlano, 1200);
 })();
 }
