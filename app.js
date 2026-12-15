@@ -2,7 +2,7 @@
    CAAP arquitectura — lógica de la web (todas las páginas)
    1) Pega aquí la URL de tu Apps Script (termina en /exec)
    ========================================================= */
-const API_URL = "https://script.google.com/macros/s/AKfycbzu7F8wj6IrWsVSOBuSeJf-SnDlDeAgw64slPtwbZk9fOSpUcrTJLJE6ghAoSj9GkNJ/exec";
+const API_URL = "";
 
 /* Contenido inicial (se usa hasta que guardes desde el panel) */
 const DEF = {
@@ -30,6 +30,8 @@ const DEF = {
     nos_texto2: "Promovemos una arquitectura funcional, pensada para mejorar la calidad de vida de las personas, con trato cercano, presupuesto transparente y acompañamiento en cada trámite.",
     c1n: "8+", c1t: "años de experiencia", c2n: "40+", c2t: "obras culminadas", c3n: "15+", c3t: "distritos de Lima",
     pie_texto: "Estudio de arquitectura en Lima. Diseño, interiorismo, trámites y obra.",
+    seo_descripcion: "Arquitecta en Lima: diseño de casas, edificios multifamiliares, interiorismo, remodelaciones y licencias de edificación. Cotiza tu proyecto con CAAP arquitectura.",
+    ciudad: "Lima", zonas: "Lima, Surco, La Molina, Miraflores, San Isidro, San Borja, Barranco, Jesús María",
     whatsapp: "51999999999", telefono: "999 999 999", correo: "contacto@caaparquitectura.com", ubicacion: "Lima, Perú",
     horario: "Lunes a sábado · 9:00 a. m. – 6:00 p. m.",
     instagram: "https://instagram.com/", facebook: "https://facebook.com/", linkedin: "https://linkedin.com/",
@@ -167,7 +169,7 @@ function textos() {
   $("anio").textContent = new Date().getFullYear();
 }
 const filaServ = (s, i) => `<div class="fila animup"><span class="num">${String(i + 1).padStart(2, "0")}</span><h3>${esc(s.titulo)}</h3><p>${esc(s.descripcion)}</p></div>`;
-const tarjeta = ({ p, i }, S) => `<a href="proyecto.html#${S[i]}"><div class="img">${img(p.imagenes[0], 900, `alt="${esc(p.titulo)}" loading="lazy" decoding="async" data-px`)}</div><h3>${esc(p.titulo)}</h3><small>${esc(p.ubicacion)}</small></a>`;
+const tarjeta = ({ p, i }, S) => `<a href="proyecto.html?p=${S[i]}"><div class="img">${img(p.imagenes[0], 900, `alt="${esc(p.titulo)}" loading="lazy" decoding="async" data-px`)}</div><h3>${esc(p.titulo)}</h3><small>${esc(p.ubicacion)}</small></a>`;
 
 /* ---------- pintar (cada página) ---------- */
 let slideAct = 0;
@@ -188,17 +190,18 @@ const P = {
     $("filtros").innerHTML = cats.length > 2 ? cats.map(c => `<button class="${c === filtro ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("") : "";
     const L = vis.filter(o => filtro === "Todos" || o.p.categoria === filtro);
     $("lista").innerHTML = L.map(({ p, i }) => `<article class="proy">
-      <a class="proy-img" href="proyecto.html#${S[i]}" aria-label="${esc(p.titulo)}">${p.categoria ? `<span class="tag">${esc(p.categoria)}</span>` : ""}${img(p.imagenes[0], 1200, `alt="${esc(p.titulo)} – ${esc(p.ubicacion)}" loading="lazy" decoding="async" data-px`)}</a>
+      <a class="proy-img" href="proyecto.html?p=${S[i]}" aria-label="${esc(p.titulo)}">${p.categoria ? `<span class="tag">${esc(p.categoria)}</span>` : ""}${img(p.imagenes[0], 1200, `alt="${esc(p.titulo)} – ${esc(p.ubicacion)}" loading="lazy" decoding="async" data-px`)}</a>
       <div class="proy-info"><h3>${esc(p.titulo)}</h3><div class="lugar">${esc(p.ubicacion)}</div>
         <div class="det">${esc(p.detalle)}${p.area ? `<br>Área: ${esc(p.area)}` : ""}</div>
-        <a class="btn gris" href="proyecto.html#${S[i]}">Ver proyecto</a></div></article>`).join("") || `<div class="vacio">Pronto agregaremos proyectos.</div>`;
+        <a class="btn gris" href="proyecto.html?p=${S[i]}">Ver proyecto</a></div></article>`).join("") || `<div class="vacio">Pronto agregaremos proyectos.</div>`;
   },
   proyecto() {
-    const S = slugs(), vis = visibles(), h = decodeURIComponent(location.hash.slice(1));
+    const S = slugs(), vis = visibles(), h = new URLSearchParams(location.search).get("p") || decodeURIComponent(location.hash.slice(1));
     let k = S.indexOf(h); if (k < 0 || !D.proyectos[k].mostrar && !document.body.classList.contains("adm")) k = vis.length ? vis[0].i : -1;
     if (k < 0) { $("bTit").textContent = "Proyecto no encontrado"; return; }
     const p = D.proyectos[k]; act = p;
-    document.title = `${p.titulo} | ${D.config.marca} arquitectura`;
+    seoPagina(`${p.titulo} – ${p.categoria || "Proyecto"} en ${p.ubicacion || "Lima"} | ${D.config.marca} arquitectura`,
+      (p.descripcion || p.detalle || "").replace(/\s+/g, " ").slice(0, 155), "proyecto.html?p=" + S[k], p.imagenes[0]);
     const b = p.imagenes[0] || {}; $("bImg").src = urlImg(b.u, 1920); $("bImg").style.objectPosition = b.f || "50% 50%"; $("bImg").alt = p.titulo;
     const s = (id, v) => $(id).textContent = v || "—";
     s("bCat", p.categoria); s("bTit", p.titulo); s("bUbi", p.ubicacion); s("fArea", p.area); s("fAnio", p.anio); s("fEst", p.estado); s("fTipo", p.categoria);
@@ -217,7 +220,48 @@ const P = {
   contacto() {}
 };
 let act = null;
-function pintar() { diseno(); textos(); (P[PAG] || (() => {}))(); }
+/* ---------- SEO: título, descripción, enlace canónico y datos para Google ---------- */
+const BASE = (document.querySelector('link[rel="canonical"]')?.href || location.href).replace(/[^/]*$/, "");
+function meta(sel, attr, val) { let m = document.querySelector(sel); if (!m) { m = document.createElement("meta"); m.setAttribute(attr.split("=")[0], attr.split("=")[1]); document.head.appendChild(m); } m.content = val; }
+function seoPagina(titulo, desc, ruta, foto) {
+  if (titulo) document.title = titulo;
+  if (desc) { meta('meta[name="description"]', "name=description", desc); meta('meta[property="og:description"]', "property=og:description", desc); }
+  if (titulo) meta('meta[property="og:title"]', "property=og:title", titulo);
+  if (ruta !== undefined) { const l = document.querySelector('link[rel="canonical"]'); if (l) l.href = BASE + ruta; }
+  if (foto && foto.u) meta('meta[property="og:image"]', "property=og:image", urlImg(foto.u, 1200));
+}
+const TITULOS = {
+  inicio: c => [`${c.marca} arquitectura | ${c.nos_titulo} – Arquitecta en ${c.ciudad || "Lima"}`, c.seo_descripcion],
+  proyectos: c => [`${c.titulo_proyectos} de arquitectura en ${c.ciudad || "Lima"} | ${c.marca} arquitectura`, c.proy_intro],
+  servicios: c => [`${c.titulo_servicios} de arquitectura en ${c.ciudad || "Lima"} | ${c.marca} arquitectura`, c.serv_intro],
+  nosotros: c => [`${c.nos_titulo} | ${c.marca} arquitectura`, c.nos_texto1],
+  preguntas: c => [`${c.titulo_faq} | ${c.marca} arquitectura`, c.faq_intro],
+  contacto: c => [`Contacto | ${c.marca} arquitectura – Arquitecta en ${c.ciudad || "Lima"}`, c.contacto_texto]
+};
+function datosEstructurados() {
+  const c = D.config, redes = [c.instagram, c.facebook, c.linkedin].filter(u => u && !/^https?:\/\/(www\.)?(instagram|facebook|linkedin)\.com\/?$/.test(u));
+  const ld = {
+    "@context": "https://schema.org", "@type": "ProfessionalService", "@id": BASE + "#estudio",
+    name: `${c.marca} arquitectura`, description: c.seo_descripcion || c.portada_texto, url: BASE,
+    telephone: "+" + String(c.whatsapp).replace(/\D/g, ""), email: c.correo,
+    image: c.fotos_portada[0] ? urlImg(c.fotos_portada[0].u, 1200) : undefined,
+    address: { "@type": "PostalAddress", addressLocality: c.ciudad || "Lima", addressRegion: "Lima", addressCountry: "PE" },
+    areaServed: (c.zonas || c.ciudad || "Lima").split(",").map(s => s.trim()).filter(Boolean),
+    founder: { "@type": "Person", name: String(c.nos_titulo).replace(/^Arq\.?\s*/i, ""), jobTitle: "Arquitecta" },
+    sameAs: redes.length ? redes : undefined,
+    makesOffer: D.servicios.map(s => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s.titulo, description: s.descripcion } }))
+  };
+  let el = document.getElementById("ld-estudio");
+  if (!el) { el = document.createElement("script"); el.type = "application/ld+json"; el.id = "ld-estudio"; document.head.appendChild(el); }
+  el.textContent = JSON.stringify(ld);
+  document.querySelectorAll('script[type="application/ld+json"]:not(#ld-estudio)').forEach(s => s.remove());
+}
+function seo() {
+  const c = D.config, t = TITULOS[PAG];
+  if (t) { const [ti, de] = t(c); seoPagina(ti, (de || "").replace(/\s+/g, " ").slice(0, 155), PAG === "inicio" ? "" : PAG + ".html", PAG === "inicio" ? c.fotos_portada[0] : undefined); }
+  datosEstructurados();
+}
+function pintar() { diseno(); textos(); (P[PAG] || (() => {}))(); seo(); }
 
 /* ---------- animaciones suaves (GSAP + ScrollTrigger + scroll con inercia) ---------- */
 let ctx = null, lenis = null;
@@ -291,26 +335,16 @@ function cubrir(cb) {
 document.addEventListener("click", e => {
   const a = e.target.closest("a[href]");
   if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank") return;
-  const href = a.getAttribute("href"); if (!/^[\w-]+\.html(#.*)?$/.test(href)) return;
+  const href = a.getAttribute("href"); if (!/^[\w-]+\.html([?#].*)?$/.test(href)) return;
   const u = new URL(a.href, location.href);
+  if (u.pathname === location.pathname && u.search === location.search) return;   // ancla en la misma página
   e.preventDefault();
   cerrarMenu();
-  if (u.pathname === location.pathname) {                 // otro proyecto en la misma página
-    if (u.hash === location.hash) return;
-    cubrir(() => { history.pushState(null, "", u.hash); cambioProyecto(); });
-    return;
-  }
   cubrir(() => location.href = a.href);
 });
 addEventListener("pageshow", e => { if (e.persisted) { const t = $("telon"); if (window.gsap) gsap.set(t, { opacity: 0 }); t.style.visibility = "hidden"; pausarScroll(false); } });
 
 /* ---------- cabecera, menú, portada, visor, formularios ---------- */
-let hashActual = location.hash;
-function cambioProyecto() {
-  if (PAG !== "proyecto" || location.hash === "#admin" || location.hash === hashActual) { descubrir(); return; }
-  hashActual = location.hash;
-  P.proyecto(); subir(0); pausarScroll(false); animar(true); descubrir();
-}
 let ultY = 0;
 addEventListener("scroll", () => {
   const y = scrollY, h = $("header");
@@ -344,8 +378,6 @@ if ($("filtros")) $("filtros").onclick = e => {
   fundido($("lista"), () => { P.proyectos(); animar(false); window.ScrollTrigger && ScrollTrigger.refresh(); });
 };
 if (PAG === "proyecto") {
-  addEventListener("popstate", cambioProyecto);
-  addEventListener("hashchange", () => { if (location.hash !== "#admin") cambioProyecto(); });
   let vi = 0;
   const ver = () => { const x = act.imagenes[vi] || {}; if (hayGsap()) gsap.fromTo("#vImg", { opacity: 0, scale: .98 }, { opacity: 1, scale: 1, duration: .7, ease: SUAVE }); $("vImg").src = urlImg(x.u, 2000); $("vImg").alt = act.titulo; $("vN").textContent = `${vi + 1} / ${act.imagenes.length}`; $("vA").hidden = $("vS").hidden = act.imagenes.length < 2; };
   const mov = d => { vi = (vi + d + act.imagenes.length) % act.imagenes.length; ver(); };
@@ -425,7 +457,13 @@ function marcar(v) {
 }
 addEventListener("beforeunload", e => { if (sucio && !ss.get("caap_borrador")) { e.preventDefault(); e.returnValue = ""; } });
 
-const TABS = [["textos", "Textos"], ["diseno", "Diseño"], ["fotos", "Fotos"], ["proyectos", "Proyectos"], ["servicios", "Servicios"], ["faq", "Preguntas"], ["cuenta", "Cuenta"]];
+const TABS = [["textos", "Textos"], ["diseno", "Diseño"], ["fotos", "Fotos"], ["proyectos", "Proyectos"], ["servicios", "Servicios"], ["faq", "Preguntas"], ["google", "Google"], ["cuenta", "Cuenta"]];
+function sitemap() {
+  const hoy = new Date(), f = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`, S = slugs();
+  const urls = ["", "proyectos.html", "servicios.html", "nosotros.html", "preguntas.html", "contacto.html", ...visibles().map(o => "proyecto.html?p=" + S[o.i])];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    urls.map(u => `  <url><loc>${(BASE + u).replace(/&/g, "&amp;")}</loc><lastmod>${f}</lastmod></url>`).join("\n") + `\n</urlset>\n`;
+}
 function pintarTabs() { $("tabs").innerHTML = TABS.map(([k, t]) => `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${t}</button>`).join(""); }
 $("tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; ss.set("caap_tab", tab); pintarTabs(); pintarCuerpo(); $("cuerpo").scrollTop = 0; } };
 
@@ -444,7 +482,9 @@ const GRUPOS = [
   ["Bloque final (todas las páginas)", [["cta_titulo", "Título"], ["cta_texto", "Texto"]]],
   ["Datos de contacto y redes", [["whatsapp", "WhatsApp (con 51, sin espacios)", "text", "Ejemplo: 51987654321"], ["telefono", "Teléfono visible"], ["correo", "Correo"], ["ubicacion", "Ubicación"], ["horario", "Horario"],
     ["instagram", "Instagram (enlace)", "text", "Déjalo vacío para ocultar el ícono."], ["facebook", "Facebook (enlace)"], ["linkedin", "LinkedIn (enlace)"]]],
-  ["Marca y pie de página", [["marca", "Logo: texto grande"], ["submarca", "Logo: texto pequeño"], ["pie_texto", "Texto del pie", "area"]]]
+  ["Marca y pie de página", [["marca", "Logo: texto grande"], ["submarca", "Logo: texto pequeño"], ["pie_texto", "Texto del pie", "area"]]],
+  ["Google (posicionamiento)", [["seo_descripcion", "Descripción que muestra Google (máx. 155 letras)", "area", "Incluye qué haces y dónde: “Arquitecta en Lima: diseño de casas…”."],
+    ["ciudad", "Ciudad principal"], ["zonas", "Distritos donde trabajas (separados por coma)", "area"]]]
 ];
 function editorFotos(ruta, arr, max) {
   return `<div class="fotos" data-ruta="${ruta}">${arr.map((x, i) => {
@@ -483,7 +523,7 @@ function pintarCuerpo() {
           <button class="mini" data-mov="p" data-i="${i}" data-d="-1" title="Subir">↑</button><button class="mini" data-mov="p" data-i="${i}" data-d="1" title="Bajar">↓</button></summary>
           <div class="in">
             <label class="check"><input type="checkbox" data-p="${i}" data-k="mostrar" ${p.mostrar ? "checked" : ""}> Mostrar en la web</label>
-            <p class="nota"><a href="proyecto.html#${S[i]}" style="color:#1f8fcf;font-weight:600">Abrir la página de este proyecto →</a></p>
+            <p class="nota"><a href="proyecto.html?p=${S[i]}" style="color:#1f8fcf;font-weight:600">Abrir la página de este proyecto →</a></p>
             ${inp("titulo", "Nombre del proyecto")}${inp("categoria", "Categoría", 'list="dlCats"')}${inp("ubicacion", "Ubicación")}${inp("detalle", "Detalle corto (bajo la ubicación)")}
             <div class="col3">${inp("anio", "Año")}${inp("area", "Área")}<label class="f"><span>Estado</span><select data-p="${i}" data-k="estado">${ESTADOS.map(s => `<option ${s === p.estado ? "selected" : ""}>${s}</option>`).join("")}</select></label></div>
             <label class="f"><span>Descripción</span><textarea data-p="${i}" data-k="descripcion">${esc(p.descripcion)}</textarea></label>
@@ -502,6 +542,21 @@ function pintarCuerpo() {
         <label class="f"><span>${lb}</span><textarea data-l="${tab}" data-i="${i}" data-k="${b}">${esc(x[b])}</textarea></label></div></details>`).join("") +
       `<button class="agregar" data-accion="nuevoItem">+ Agregar ${la.toLowerCase()}</button>`;
   }
+  if (tab === "google") {
+    const c = D.config, largo = (c.seo_descripcion || "").length;
+    h = `<h4>Cómo te ve Google</h4>
+      <div style="border:1px solid #e3e8ee;border-radius:6px;padding:12px;margin-bottom:14px;font-family:arial,sans-serif">
+        <div style="font-size:12px;color:#4d5156">${esc(BASE.replace(/^https?:\/\//, ""))}</div>
+        <div style="font-size:18px;color:#1a0dab;line-height:1.3;margin:2px 0">${esc(TITULOS.inicio(c)[0])}</div>
+        <div style="font-size:13px;color:#4d5156">${esc((c.seo_descripcion || "").slice(0, 155))}</div></div>
+      <label class="f"><span>Descripción para Google (${largo}/155)</span><textarea data-c="seo_descripcion">${esc(c.seo_descripcion)}</textarea></label>
+      <label class="f"><span>Ciudad principal</span><input type="text" data-c="ciudad" value="${esc(c.ciudad)}"></label>
+      <label class="f"><span>Distritos donde trabajas (separados por coma)</span><textarea data-c="zonas">${esc(c.zonas)}</textarea></label>
+      <h4>Mapa del sitio (sitemap.xml)</h4>
+      <div class="nota">Cada vez que agregues o quites proyectos: descarga este archivo y súbelo a GitHub reemplazando el anterior. Así Google encuentra la página de cada proyecto.</div>
+      <button class="guardar" data-accion="sitemap">Descargar sitemap.xml</button>
+      <textarea readonly style="margin-top:10px;min-height:120px;font:12px monospace">${esc(sitemap())}</textarea>`;
+  }
   if (tab === "cuenta") h = `<h4>Cambiar contraseña</h4>
       <label class="f"><span>Contraseña actual</span><input type="password" id="cAct" autocomplete="current-password"></label>
       <label class="f"><span>Nueva contraseña (mínimo 8 caracteres)</span><input type="password" id="cNue" autocomplete="new-password"></label>
@@ -516,7 +571,7 @@ $("cuerpo").addEventListener("input", e => {
   if (d.c) {
     D.config[d.c] = t.value;
     if (t.type === "range") t.nextElementSibling.textContent = t.value + " px";
-    if (/^(fuente|tam|color)/.test(d.c)) diseno(); else { textos(); if (/^p\d/.test(d.c) && PAG === "servicios") P.servicios(); }
+    if (/^(fuente|tam|color)/.test(d.c)) diseno(); else { textos(); seo(); if (/^p\d/.test(d.c) && PAG === "servicios") P.servicios(); }
   } else if (d.p !== undefined) {
     D.proyectos[+d.p][d.k] = t.type === "checkbox" ? t.checked : t.value;
     (P[PAG] || (() => {}))();
@@ -558,6 +613,11 @@ $("cuerpo").addEventListener("click", e => {
   if (a === "borrarItem") { e.preventDefault(); (tab === "servicios" ? D.servicios : D.faq).splice(+b.dataset.i, 1); refrescar(); }
   if (a === "resetDiseno") { ["fuente_titulos", "fuente_textos", "tam_portada", "tam_titulos", "tam_texto", "color_principal", "color_acento", "color_panel"].forEach(k => D.config[k] = DEF.config[k]); refrescar(); }
   if (a === "cambiarClave") cambiarClave();
+  if (a === "sitemap") {
+    const url = URL.createObjectURL(new Blob([sitemap()], { type: "application/xml" }));
+    const l = document.createElement("a"); l.href = url; l.download = "sitemap.xml"; document.body.appendChild(l); l.click(); l.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
 });
 
 /* subir fotos: se achican en el navegador (máx. 1600 px, JPG) */
