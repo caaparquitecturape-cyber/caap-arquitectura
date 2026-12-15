@@ -2,7 +2,7 @@
    CAAP arquitectura — lógica de la web (todas las páginas)
    1) Pega aquí la URL de tu Apps Script (termina en /exec)
    ========================================================= */
-const API_URL = "https://script.google.com/macros/s/AKfycbzu7F8wj6IrWsVSOBuSeJf-SnDlDeAgw64slPtwbZk9fOSpUcrTJLJE6ghAoSj9GkNJ/exec";
+const API_URL = "";
 
 /* Contenido inicial (se usa hasta que guardes desde el panel) */
 const DEF = {
@@ -241,7 +241,7 @@ function animar(entrada) {
   const G = gsap; G.registerPlugin(ScrollTrigger);
   const una = el => ({ trigger: el, start: "top 90%", once: true });   // se anima una sola vez, no desaparece al subir
   ctx = G.context(() => {
-    if (entrada) G.from("[data-entra]", { opacity: 0, y: 28, duration: 1.6, ease: SUAVE, stagger: .14, delay: .45 });
+    if (entrada) G.from("[data-entra]", { opacity: 0, y: 24, duration: 1.2, ease: SUAVE, stagger: .14, delay: .45 });
     G.utils.toArray(".animup").forEach(el => G.from(el, { opacity: 0, y: 36, duration: 1.5, ease: SUAVE, scrollTrigger: una(el) }));
     G.utils.toArray(".proy").forEach(el => {
       const tl = G.timeline({ scrollTrigger: una(el) });
@@ -277,14 +277,15 @@ function fundido(el, cambiar) {
 function descubrir(cb) {
   const t = $("telon");
   if (!hayGsap()) { t.style.visibility = "hidden"; cb && cb(); return; }
-  gsap.to(t, { opacity: 0, duration: 1, ease: "power2.inOut", onComplete: () => { t.style.visibility = "hidden"; } });
-  setTimeout(() => cb && cb(), 300);
+  gsap.to(t, { opacity: 0, duration: 1.1, delay: .25, ease: "power2.inOut", onComplete: () => { t.style.visibility = "hidden"; } });
+  setTimeout(() => cb && cb(), 600);
 }
 function cubrir(cb) {
   const t = $("telon"); t.style.visibility = "visible";
   if (!hayGsap()) return cb();
   pausarScroll(true);
-  gsap.fromTo(t, { opacity: 0 }, { opacity: 1, duration: .6, ease: "power2.inOut", onComplete: cb });
+  gsap.fromTo(t, { opacity: 0 }, { opacity: 1, duration: .9, ease: "power2.inOut", onComplete: cb });
+  gsap.fromTo("#telon .logo", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .9, delay: .25, ease: "power2.out" });
 }
 document.addEventListener("click", e => {
   const a = e.target.closest("a[href]");

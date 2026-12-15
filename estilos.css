@@ -32,7 +32,8 @@ section{padding:90px 0}
 /* ---------- Cortina de transición entre páginas ---------- */
 #telon{position:fixed;inset:0;z-index:500;background:var(--azul);display:grid;place-items:center;color:#fff;will-change:opacity}
 #telon .logo{color:#fff;align-items:center}
-#telon .barra{width:120px;height:2px;background:rgba(255,255,255,.2);margin-top:22px;overflow:hidden}
+#telon .barra{width:120px;height:2px;background:rgba(255,255,255,.2);margin-top:22px;overflow:hidden;opacity:0;animation:verBarra .6s ease 1.4s forwards}
+@keyframes verBarra{to{opacity:1}}
 #telon .barra i{display:block;height:100%;width:40%;background:#fff;animation:carga 1s ease-in-out infinite}
 @keyframes carga{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 
