@@ -2,7 +2,7 @@
    CAAP arquitectura — lógica de la web (todas las páginas)
    1) Pega aquí la URL de tu Apps Script (termina en /exec)
    ========================================================= */
-const API_URL = "";
+const API_URL = "https://script.google.com/macros/s/AKfycbzu7F8wj6IrWsVSOBuSeJf-SnDlDeAgw64slPtwbZk9fOSpUcrTJLJE6ghAoSj9GkNJ/exec";
 
 /* Contenido inicial (se usa hasta que guardes desde el panel) */
 const DEF = {
