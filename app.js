@@ -221,12 +221,13 @@ function pintar() { diseno(); textos(); (P[PAG] || (() => {}))(); }
 
 /* ---------- animaciones suaves (GSAP + ScrollTrigger + scroll con inercia) ---------- */
 let ctx = null, lenis = null;
-const hayGsap = () => window.gsap && window.ScrollTrigger && !reduce;
-const SUAVE = "power2.out", SUAVE_IO = "power2.inOut";
+const hayGsap = () => !!(window.gsap && window.ScrollTrigger);
+const MOV = reduce ? 0 : 1;   // con "reducir movimiento" se mantienen los fundidos, sin desplazamientos
+const SUAVE = "power1.out", SUAVE_IO = "sine.inOut";
 function scrollSuave(on) {
   if (!window.Lenis || reduce || !hayGsap()) return;
   if (on && !lenis) {
-    lenis = new Lenis({ duration: 1.25, easing: t => 1 - Math.pow(1 - t, 3), smoothWheel: true });
+    lenis = new Lenis({ duration: 1.5, easing: t => 1 - Math.pow(1 - t, 3), smoothWheel: true });
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add(t => lenis && lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
@@ -241,21 +242,21 @@ function animar(entrada) {
   const G = gsap; G.registerPlugin(ScrollTrigger);
   const una = el => ({ trigger: el, start: "top 90%", once: true });   // se anima una sola vez, no desaparece al subir
   ctx = G.context(() => {
-    if (entrada) G.from("[data-entra]", { opacity: 0, y: 24, duration: 1.2, ease: SUAVE, stagger: .14, delay: .45 });
-    G.utils.toArray(".animup").forEach(el => G.from(el, { opacity: 0, y: 36, duration: 1.5, ease: SUAVE, scrollTrigger: una(el) }));
+    if (entrada) G.from("[data-entra]", { opacity: 0, y: 18 * MOV, duration: 1.8, ease: SUAVE, stagger: .2, delay: .75 });
+    G.utils.toArray(".animup").forEach(el => G.from(el, { opacity: 0, y: 28 * MOV, duration: 1.9, ease: SUAVE, scrollTrigger: una(el) }));
     G.utils.toArray(".proy").forEach(el => {
       const tl = G.timeline({ scrollTrigger: una(el) });
-      tl.from(el, { opacity: 0, y: 40, duration: 1.4, ease: SUAVE })
-        .from(el.querySelector(".proy-img"), { clipPath: "inset(0% 0% 18% 0%)", duration: 1.8, ease: SUAVE_IO }, 0)
-        .from(el.querySelectorAll(".proy-info > *"), { opacity: 0, y: 18, stagger: .1, duration: 1.2, ease: SUAVE }, .35);
+      tl.from(el, { opacity: 0, y: 30 * MOV, duration: 2, ease: SUAVE })
+        .from(el.querySelector(".proy-img"), { clipPath: MOV ? "inset(0% 0% 14% 0%)" : "inset(0% 0% 0% 0%)", duration: 2.2, ease: SUAVE_IO }, 0)
+        .from(el.querySelectorAll(".proy-info > *"), { opacity: 0, y: 14 * MOV, stagger: .16, duration: 1.6, ease: SUAVE }, .5);
     });
-    G.utils.toArray(".dest > a").forEach((el, i) => G.from(el, { opacity: 0, y: 40, duration: 1.6, delay: (i % 3) * .15, ease: SUAVE, scrollTrigger: una(el) }));
-    G.utils.toArray("[data-px]").forEach(im => { if (!im.closest(".hero")) G.fromTo(im, { yPercent: -6 }, { yPercent: 6, ease: "none", scrollTrigger: { trigger: im.parentElement, start: "top bottom", end: "bottom top", scrub: 1.5 } }); });
-    G.utils.toArray(".revela").forEach(el => G.from(el, { clipPath: "inset(12% 0% 12% 0%)", opacity: 0, duration: 2, ease: SUAVE_IO, delay: entrada ? .4 : 0 }));
+    G.utils.toArray(".dest > a").forEach((el, i) => G.from(el, { opacity: 0, y: 30 * MOV, duration: 2, delay: (i % 3) * .22, ease: SUAVE, scrollTrigger: una(el) }));
+    if (MOV) G.utils.toArray("[data-px]").forEach(im => { if (!im.closest(".hero")) G.fromTo(im, { yPercent: -6 }, { yPercent: 6, ease: "none", scrollTrigger: { trigger: im.parentElement, start: "top bottom", end: "bottom top", scrub: 1.5 } }); });
+    G.utils.toArray(".revela").forEach(el => G.from(el, { clipPath: MOV ? "inset(10% 0% 10% 0%)" : "inset(0% 0% 0% 0%)", opacity: 0, duration: 2.4, ease: SUAVE_IO, delay: entrada ? .7 : 0 }));
     G.utils.toArray("[data-frase]").forEach(el => G.fromTo(el.querySelectorAll(".w"), { opacity: .15 }, { opacity: 1, stagger: .05, ease: "none", scrollTrigger: { trigger: el, start: "top 85%", end: "bottom 50%", scrub: 1.5 } }));
-    G.utils.toArray(".galeria .g").forEach(el => G.from(el, { opacity: 0, y: 40, duration: 1.6, ease: SUAVE, scrollTrigger: una(el) }));
-    if ($("hero")) G.to("#hero .hero-txt", { yPercent: -20, opacity: .2, ease: "none", scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: 1.5 } });
-    if ($("banner")) {
+    G.utils.toArray(".galeria .g").forEach(el => G.from(el, { opacity: 0, y: 30 * MOV, duration: 2, ease: SUAVE, scrollTrigger: una(el) }));
+    if ($("hero") && MOV) G.to("#hero .hero-txt", { yPercent: -20, opacity: .2, ease: "none", scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: 1.5 } });
+    if ($("banner") && MOV) {
       G.fromTo("#bImg", { scale: 1.12 }, { scale: 1, ease: "none", scrollTrigger: { trigger: "#banner", start: "top top", end: "bottom top", scrub: 1.5 } });
       G.to("#banner .txt", { yPercent: -30, opacity: 0, ease: "none", scrollTrigger: { trigger: "#banner", start: "top top", end: "80% top", scrub: 1.5 } });
     }
@@ -270,22 +271,22 @@ function animar(entrada) {
 /* cambia el contenido de un bloque con un fundido (sin saltos) */
 function fundido(el, cambiar) {
   if (!hayGsap() || !el) { cambiar(); return; }
-  gsap.to(el, { opacity: 0, duration: .45, ease: "power1.inOut", onComplete: () => { cambiar(); gsap.to(el, { opacity: 1, duration: .8, ease: "power1.inOut" }); } });
+  gsap.to(el, { opacity: 0, duration: .7, ease: "sine.inOut", onComplete: () => { cambiar(); gsap.to(el, { opacity: 1, duration: 1.2, ease: "sine.inOut" }); } });
 }
 
 /* ---------- transición entre páginas: fundido suave ---------- */
 function descubrir(cb) {
   const t = $("telon");
   if (!hayGsap()) { t.style.visibility = "hidden"; cb && cb(); return; }
-  gsap.to(t, { opacity: 0, duration: 1.1, delay: .25, ease: "power2.inOut", onComplete: () => { t.style.visibility = "hidden"; } });
-  setTimeout(() => cb && cb(), 600);
+  gsap.to(t, { opacity: 0, duration: 1.6, delay: .45, ease: "sine.inOut", onComplete: () => { t.style.visibility = "hidden"; } });
+  setTimeout(() => cb && cb(), 900);
 }
 function cubrir(cb) {
   const t = $("telon"); t.style.visibility = "visible";
   if (!hayGsap()) return cb();
   pausarScroll(true);
-  gsap.fromTo(t, { opacity: 0 }, { opacity: 1, duration: .9, ease: "power2.inOut", onComplete: cb });
-  gsap.fromTo("#telon .logo", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .9, delay: .25, ease: "power2.out" });
+  gsap.fromTo(t, { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "sine.inOut" });
+  gsap.fromTo("#telon .logo", { opacity: 0 }, { opacity: 1, duration: 1, delay: .4, ease: "sine.out", onComplete: () => setTimeout(cb, 150) });
 }
 document.addEventListener("click", e => {
   const a = e.target.closest("a[href]");
@@ -322,7 +323,7 @@ $("hamb").onclick = () => {
   const on = !$("menu").classList.contains("on");
   if (!on) return cerrarMenu();
   $("menu").classList.add("on"); $("hamb").classList.add("x"); document.body.style.overflow = "hidden"; pausarScroll(true);
-  if (hayGsap()) gsap.from("#menu a", { y: 24, opacity: 0, stagger: .08, duration: 1, delay: .3, ease: SUAVE });
+  if (hayGsap()) gsap.from("#menu a", { y: 18 * MOV, opacity: 0, stagger: .1, duration: 1.3, delay: .35, ease: SUAVE });
 };
 
 function irSlide(n) {
@@ -333,7 +334,7 @@ function irSlide(n) {
   s[slideAct].classList.add("on"); p[slideAct]?.classList.add("on");
 }
 if ($("slides")) {
-  setInterval(() => { if (!document.hidden) irSlide(slideAct + 1); }, 6000);
+  setInterval(() => { if (!document.hidden) irSlide(slideAct + 1); }, 7000);
   $("puntos").onclick = e => { const b = e.target.closest("button"); if (b) irSlide(+b.dataset.i); };
 }
 if ($("filtros")) $("filtros").onclick = e => {

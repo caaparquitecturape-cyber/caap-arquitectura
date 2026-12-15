@@ -27,12 +27,13 @@ section{padding:90px 0}
 .btn.gris:hover{background:var(--azul);color:#fff}
 .enlace{font-weight:600;border-bottom:2px solid var(--celeste);padding-bottom:3px}
 .vacio{text-align:center;padding:60px;color:var(--texto)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* con "reducir movimiento": se quitan zooms y desplazamientos, pero se mantienen los fundidos */
+@media (prefers-reduced-motion:reduce){.hero .slide{transform:none!important}.desliza i::after{animation:none}.dest a:hover .img img,.proy:hover .proy-img img{scale:1}}
 
 /* ---------- Cortina de transición entre páginas ---------- */
 #telon{position:fixed;inset:0;z-index:500;background:var(--azul);display:grid;place-items:center;color:#fff;will-change:opacity}
 #telon .logo{color:#fff;align-items:center}
-#telon .barra{width:120px;height:2px;background:rgba(255,255,255,.2);margin-top:22px;overflow:hidden;opacity:0;animation:verBarra .6s ease 1.4s forwards}
+#telon .barra{width:120px;height:2px;background:rgba(255,255,255,.2);margin-top:22px;overflow:hidden;opacity:0;animation:verBarra .8s ease 2.2s forwards}
 @keyframes verBarra{to{opacity:1}}
 #telon .barra i{display:block;height:100%;width:40%;background:#fff;animation:carga 1s ease-in-out infinite}
 @keyframes carga{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
@@ -60,7 +61,7 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth [data-lenis-prevent]{
 
 /* ---------- Portada (inicio) ---------- */
 .hero{height:calc(100vh - var(--cab));min-height:540px;position:relative;overflow:hidden;color:#fff;padding:0;background:var(--azul)}
-.hero .slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 2.2s ease-in-out,transform 9s ease-out;transform:scale(1.06)}
+.hero .slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 3s ease-in-out,transform 10s ease-out;transform:scale(1.05)}
 .hero .slide.on{opacity:1;transform:scale(1)}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.2) 60%,transparent 100%);pointer-events:none}
 .hero-txt{position:absolute;z-index:2;left:5%;bottom:16%;max-width:700px;padding-right:5%}
